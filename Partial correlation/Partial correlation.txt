@@ -1,0 +1,47 @@
+# Required packages
+library(ppcor)
+library(MASS)
+library(haven)
+library(ggplot2)
+library(ggpubr)
+library(purrr)
+
+## Read data
+total <- read.csv("C0C1.csv")
+total$Group <- ifelse(total$group > 1, c("SO"), c("AO"))
+as.factor(total$Group)
+
+# Scatter plots for total sample
+
+il6_FM <- ggplot(total, aes(x = IL_6_log, y = FM)) + 
+  geom_point(aes(color = Group), shape = 19) + 
+  labs(x = "IL-6", y = "FM FA") +
+  stat_smooth(method = lm) +
+  geom_text(aes(x = 1, y = 0.69, label = "r= -0.39  P<0.01"), 
+            fontface = "italic") +
+  scale_x_continuous(expand = c(0, 0)) +
+  scale_y_continuous(expand = c(0, 0)) +
+  theme_classic() +
+  theme(axis.line.x = element_line(linewidth = 0.85),
+        axis.line.y = element_line(linewidth = 0.85),
+        axis.title.x = element_text(face = "bold"),
+        axis.title.y = element_text(face = "bold"),
+        axis.ticks.x = element_line(linewidth = 0.85),
+        axis.ticks.y = element_line(linewidth = 0.85))
+
+BACS_FM <- ggplot(total, aes(x = BACSSC, y = FM)) + 
+  geom_point(aes(color = Group), shape = 19) + 
+  labs(x = "BACS SC", y = "FM FA") +
+  stat_smooth(method = lm) +
+  geom_text(aes(x = 75, y = 0.7, label = "r= 0.49  P<0.01"), 
+            fontface = "italic") +
+  theme_classic() +
+  theme(axis.line.x = element_line(linewidth = 0.85),
+        axis.line.y = element_line(linewidth = 0.85),
+        axis.title.x = element_text(face = "bold"),
+        axis.title.y = element_text(face = "bold"),
+        axis.ticks.x = element_line(linewidth = 0.85),
+        axis.ticks.y = element_line(linewidth = 0.85))
+
+# Combine plots
+ggarrange(il6_FM, BACS_FM, ncol = 2, common.legend = TRUE)

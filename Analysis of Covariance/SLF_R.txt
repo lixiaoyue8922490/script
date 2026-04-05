@@ -1,0 +1,102 @@
+# ------------------------ Load required packages ------------------------
+library(emmeans)      # For estimated marginal means
+library(ggplot2)      # Core visualization package
+library(ggdist)       # Advanced distribution visualization
+library(haven)        # Read SPSS data
+library(dplyr)        # Data manipulation
+
+# ------------------------ Data preprocessing ------------------------
+df <- read_sav("total.sav") %>%
+  mutate(
+    group = factor(group,
+                   levels = c(1, 2, 3),
+                   labels = c("AO", "SO", "HCs")),
+    gender = as.factor(gender)
+  )
+
+
+#SLF_R ANCOVA
+# ------------------------ Model computation ------------------------
+model <- lm(SLF_R ~ group + gender + Age_squared, data = df)
+
+summary(model)
+
+emm_df <- emmeans(model, ~group) %>% 
+  as.data.frame() %>%
+  mutate(group = factor(group, labels = c("AO", "SO", "HCs")))
+
+# ------------------------ Format output of means and SEs ------------------------
+emm_summary <- emm_df %>%
+  mutate(
+    MD_SE = sprintf("%.2f ± %.2f", emmean, SE)
+  ) %>%
+  select(group, MD_SE)
+
+print(emm_summary)
+
+# ------------------------ Visualization ------------------------
+ggplot() +
+  ggdist::geom_dots(
+    data = df,
+    aes(x = group, y = SLF_R, fill = group),
+    side = "both",
+    scale = 0.7,
+    layout = "swarm",
+    color = NA,
+    alpha = 0.5,
+    dotsize = 0.9
+  ) +
+  
+  geom_errorbar(
+    data = emm_df,
+    aes(x = group, y = emmean,
+        ymin = lower.CL,
+        ymax = upper.CL,
+        color = group),
+    width = 0.2,
+    linewidth = 1.2,
+    position = position_nudge(x = 0.08)
+  ) +
+  
+  geom_point(
+    data = emm_df,
+    aes(x = group, y = emmean, fill = group),
+    shape = 21,
+    color = "white",
+    size = 3,
+    stroke = 1.2,
+    position = position_nudge(x = 0.08)
+  ) +
+  
+scale_fill_manual(values = c("#5C4A72", "#F3B700", "#1C6E8C")) +
+  scale_color_manual(values = c("#3D2C4D", "#BF8D00", "#134A64")) +
+  
+  labs(
+    title = "Superior longitudinal fasciculus R",
+    x = "Group",
+    y = "Superior longitudinal fasciculus R FA"
+  ) +
+  
+  theme_minimal(base_size = 14) +
+  theme(
+    plot.title = element_text(hjust = 0.5, face = "bold", margin = margin(b=15)),
+    
+    axis.title.x = element_text(face = "bold", margin = margin(t=15), size = 12),
+    axis.title.y = element_text(face = "bold", margin = margin(r=15), size = 12),
+    
+    axis.line = element_line(color = "gray50", linewidth = 1.2),
+    axis.ticks = element_line(color = "gray50", linewidth = 1.2),
+    
+    axis.text = element_text(face = "bold", color = "black", size = 11),
+    
+    panel.grid = element_blank(),
+    legend.position = "none",
+    
+    plot.margin = margin(15, 60, 15, 15)
+  ) +
+  
+  scale_y_continuous(expand = expansion(mult = c(0.05, 0.1)))
+
+library(car)
+anova_results <- Anova(model, type = 3)
+print(anova_results)
